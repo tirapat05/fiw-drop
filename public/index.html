@@ -1,0 +1,914 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6F7F9">
+<title>fiw-drop – ส่งไฟล์ในวงแลนเดียวกัน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  --bg:#F6F7F9;--card:#fff;--line:#E3E6EA;--line2:#CDD2D8;--text:#1B1F24;--muted:#5B6470;
+  --blue:#2463EB;--blue-bg:#EAF0FE;--blue-soft:#F5F8FF;--green:#15803D;--green-dot:#22C55E;--green-bg:#ECFDF3;--green-line:#9BDDB3;
+  --amber:#F59E0B;--red:#DC2626;--red-text:#B91C1C;--gray-dot:#AEB5BE;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:'IBM Plex Sans Thai',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:16px;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--blue)}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 32px 48px;display:flex;flex-direction:column;gap:20px;padding-bottom:calc(48px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.row{display:flex;align-items:center;gap:12px}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+h2{margin:0;font-size:18px}
+.btn{height:44px;padding:0 18px;border-radius:10px;border:none;background:var(--blue);color:#fff;font-weight:600;font-size:15px}
+.btn.green{background:var(--green)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn2{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line2);background:#fff;font-weight:600;font-size:14px;white-space:nowrap}
+.btn2.tall{height:44px;font-size:15px}
+.link{background:none;border:none;padding:0;color:var(--blue);font-weight:600;font-size:14px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--gray-dot)}
+.dot.green{background:var(--green-dot)}.dot.amber{background:var(--amber)}.dot.red{background:var(--red)}
+.dot.pulse{animation:pulse 1.6s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(34,197,94,.5)}100%{box-shadow:0 0 0 10px rgba(34,197,94,0)}}
+@media (prefers-reduced-motion:reduce){.dot.pulse{animation:none}}
+.bar{height:6px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:var(--blue);border-radius:3px;transition:width .2s}
+.bar>i.done{background:var(--green-dot)}
+.icon{width:40px;height:40px;flex:none;border-radius:10px;background:#EEF1F4;display:flex;align-items:center;justify-content:center}
+
+/* header */
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.logo{width:40px;height:40px;border-radius:10px;background:var(--blue);display:flex;align-items:center;justify-content:center;flex:none}
+.brand b{display:block;font-size:20px}
+.brand span{font-size:13px;color:var(--muted)}
+.pill{display:flex;align-items:center;gap:8px;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:600;border:1px solid var(--line);background:#fff}
+.pill.ok{background:var(--green-bg);border-color:#B7EBC9;color:var(--green)}
+.pill.warn{background:#FFFBEB;border-color:#F3D98B;color:#92400E}
+.pill.bad{background:#FEF2F2;border-color:#FECACA;color:var(--red-text)}
+.manual-btn{display:flex;align-items:center;gap:6px;height:40px;padding:0 16px;border:1px solid var(--line2);border-radius:999px;background:#fff;font-weight:600;font-size:14px}
+
+/* me + tabs */
+.me{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding:16px 22px}
+.me .name{font-size:20px;font-weight:700;word-break:break-word}
+.tabs{display:flex;background:#EEF1F4;border-radius:12px;padding:4px;gap:4px}
+.tabs button{border:none;background:none;padding:10px 22px;border-radius:9px;font-weight:600;font-size:15px}
+.tabs button[aria-selected=true]{background:var(--blue);color:#fff}
+.tabs button.recv[aria-selected=true]{background:var(--green)}
+
+/* layout */
+.cols{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.col-l{flex:1 1 400px;min-width:0;display:flex;flex-direction:column;gap:14px}
+.col-r{flex:1 1 480px;min-width:0;display:flex;flex-direction:column;gap:20px}
+.peer{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fff}
+.peer.on{border-color:var(--green-line);background:#F3FCF6}
+.peer .pn{font-weight:600;word-break:break-word}
+.peer .pd{font-size:13px;color:var(--muted)}
+.status-on{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--green);white-space:nowrap}
+.empty{border:1px dashed var(--line2);border-radius:12px;padding:20px;text-align:center;color:var(--muted);font-size:15px;line-height:1.6}
+.pair{display:flex;gap:8px;margin-top:10px}
+.pair input{flex:1;min-width:0;height:44px;border:1px solid var(--line2);border-radius:10px;padding:0 12px;font-size:18px;letter-spacing:3px}
+.conn{display:flex;align-items:center;gap:16px}
+.conn.ok{background:var(--green-bg);border-color:var(--green-line)}
+.conn.wait{background:#FFFBEB;border-color:#F3D98B}
+.conn.bad{background:#FEF2F2;border-color:#FECACA}
+.conn .t{margin:0;font-size:18px;font-weight:700}
+.conn.ok .t{color:var(--green)}.conn.bad .t{color:var(--red-text)}
+.drop{border:2px dashed #AFC3F5;background:var(--blue-soft);border-radius:12px;padding:28px;text-align:center}
+.drop.over{background:var(--blue-bg);border-color:var(--blue)}
+.dim{opacity:.45;pointer-events:none}
+.file{font-size:15px}
+.file .fr{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:36px}
+.file .fn{word-break:break-all}
+.file .st{white-space:nowrap;font-weight:600;font-size:14px}
+.ready{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;padding:36px 24px}
+.ready .dot{width:22px;height:22px}
+.code{font-size:22px;font-weight:700;letter-spacing:4px;color:var(--text)}
+.req{border:2px solid var(--blue)}
+.mobile-only{display:none}
+
+/* manual */
+dialog{border:none;border-radius:18px;padding:0;max-width:860px;width:calc(100% - 32px);max-height:calc(100% - 48px);color:var(--text)}
+dialog::backdrop{background:rgba(20,24,30,.45)}
+.man{padding:26px 28px 30px;display:flex;flex-direction:column;gap:22px}
+.man h3{margin:0 0 10px;font-size:17px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.step{border:1px solid var(--line);border-radius:12px;padding:14px}
+.step b{display:flex;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;align-items:center;justify-content:center;font-size:14px;margin-bottom:8px}
+.step p{margin:4px 0 0;font-size:14px;color:var(--muted);line-height:1.5}
+.arch{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;font-size:14px}
+.arch>div{flex:1 1 200px;border:1px solid var(--line);border-radius:12px;padding:12px;line-height:1.5}
+.legend div{display:flex;gap:10px;align-items:center;margin:6px 0;font-size:15px}
+.note{background:#FFFBEB;border:1px solid #F3D98B;border-radius:12px;padding:14px 16px;font-size:15px;line-height:1.6}
+
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1B1F24;color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;max-width:calc(100% - 32px);opacity:0;transition:opacity .2s;pointer-events:none;z-index:10}
+#toast.show{opacity:1}
+
+/* มือถือ */
+@media (max-width:760px){
+  .wrap{padding:14px 14px 40px;gap:14px}
+  .card{padding:16px}
+  .brand span{display:none}
+  .me{padding:12px 16px}
+  .me .name{font-size:17px}
+  .tabs{width:100%}
+  .tabs button{flex:1;padding:11px 0;font-size:16px}
+  .col-l,.col-r{flex-basis:100%}
+  .col-r{gap:14px}
+  .drop{padding:16px}
+  .drop .desk{display:none}
+  .mobile-only{display:block}
+  .steps{grid-template-columns:repeat(1,minmax(0,1fr))}
+  dialog{width:100%;max-width:100%;height:100%;max-height:100%;border-radius:0}
+  .man{padding:18px 16px 32px}
+  .ready{padding:24px 16px}
+  .manual-btn{height:44px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="row">
+    <div class="logo"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M8 7h9v9"/></svg></div>
+    <div class="brand"><b>fiw-drop</b></div>
+  </div>
+  <div class="row" style="gap:10px">
+    <div id="status" class="pill warn" role="status"><span class="dot amber"></span><span id="statusText">กำลังเชื่อมต่อ…</span></div>
+    <button class="manual-btn" id="manualBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 19V5"/></svg>คู่มือ</button>
+  </div>
+</header>
+
+<div class="card me">
+  <div class="row" style="gap:14px">
+    <div class="icon" style="width:48px;height:48px;background:var(--blue-bg)" id="meIcon"></div>
+    <div>
+      <div class="small muted">ชื่อเครื่อง</div>
+      <div><span class="name" id="myName">…</span> <button class="link" id="renameBtn" style="margin-left:6px">แก้ชื่อ</button></div>
+    </div>
+  </div>
+  <div class="tabs" role="tablist" aria-label="เลือกบทบาท">
+    <button role="tab" id="tabSend" aria-selected="true">↑ ส่งไฟล์</button>
+    <button role="tab" id="tabRecv" class="recv" aria-selected="false">↓ รับไฟล์</button>
+  </div>
+</div>
+
+<!-- ================= ส่งไฟล์ ================= -->
+<div id="viewSend" class="cols" role="tabpanel">
+  <section class="card col-l">
+    <div class="row" style="justify-content:space-between">
+      <div><h2>เครื่องใน Wi-Fi เดียวกัน</h2><div class="small muted" id="peerCount">กำลังค้นหา…</div></div>
+      <button class="btn2" id="rescanBtn">↻ ค้นหาอีกครั้ง</button>
+    </div>
+    <div id="peerList" style="display:flex;flex-direction:column;gap:10px"></div>
+    <div style="border-top:1px solid var(--line);padding-top:14px">
+      <button class="link" id="pairToggle">จับคู่ด้วยรหัส</button>
+      <form class="pair" id="pairForm" hidden>
+        <input id="pairInput" inputmode="numeric" maxlength="7" placeholder="000000" aria-label="รหัสจับคู่ 6 หลัก" autocomplete="off">
+        <button class="btn2 tall" type="submit">จับคู่</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="col-r">
+    <div class="card conn" id="connCard"></div>
+    <div class="card" id="dropCard" style="display:flex;flex-direction:column;gap:16px">
+      <div class="drop" id="dropZone">
+        <div>
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#2463EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
+          <p class="desk" style="margin:8px 0 14px;font-size:17px;font-weight:600">วางไฟล์หรือโฟลเดอร์</p>
+        </div>
+        <div class="row" style="justify-content:center;flex-wrap:wrap;gap:10px">
+          <label class="btn2 tall" style="display:inline-flex;align-items:center;cursor:pointer">＋ เลือกไฟล์<input type="file" id="fileInput" multiple hidden></label>
+          <label class="btn2 tall" id="folderBtn" style="display:inline-flex;align-items:center;cursor:pointer">＋ เลือกโฟลเดอร์<input type="file" id="folderInput" webkitdirectory multiple hidden></label>
+        </div>
+      </div>
+      <div id="queueInfo" class="small muted" style="display:flex;justify-content:space-between"></div>
+      <div id="queue" style="display:flex;flex-direction:column;gap:10px"></div>
+      <div class="row" style="justify-content:flex-end;gap:10px">
+        <button class="btn2 tall" id="clearBtn">ล้างรายการ</button>
+        <button class="btn green" id="sendBtn">ส่งไฟล์</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ================= รับไฟล์ ================= -->
+<div id="viewRecv" class="cols" role="tabpanel" hidden>
+  <section class="card col-l ready">
+    <span class="dot green pulse"></span>
+    <p style="margin:4px 0 0;font-size:24px;font-weight:700;color:var(--green)">พร้อมรับไฟล์</p>
+    <p style="margin:0;font-size:18px;font-weight:600" id="myName2">…</p>
+    <div style="width:100%;border:1px dashed var(--line2);border-radius:12px;padding:14px;margin-top:8px" class="small muted">
+      รหัสจับคู่<br><span class="code" id="myCode">——————</span>
+    </div>
+  </section>
+  <section class="col-r">
+    <div id="requests" style="display:flex;flex-direction:column;gap:14px"></div>
+    <div class="card" style="display:flex;flex-direction:column;gap:12px">
+      <div class="row" style="justify-content:space-between">
+        <h2>ไฟล์ที่ได้รับ</h2>
+        <button class="btn2" id="saveAllBtn">บันทึกทั้งหมด</button>
+      </div>
+      <div id="recvList" style="display:flex;flex-direction:column;gap:10px"></div>
+    </div>
+  </section>
+</div>
+</div>
+
+<!-- ================= คู่มือ ================= -->
+<dialog id="manual" aria-labelledby="manTitle">
+  <div class="man">
+    <div class="row" style="justify-content:space-between;align-items:flex-start">
+      <div><h2 id="manTitle" style="font-size:22px">คู่มือการใช้งาน fiw-drop</h2>
+      <div class="muted small" style="margin-top:4px">ส่งไฟล์ระหว่างคอมและมือถือที่ต่อ Wi-Fi เดียวกัน ผ่านเบราว์เซอร์ ไม่ต้องติดตั้ง</div></div>
+      <button class="btn2 tall" id="manClose">ปิด</button>
+    </div>
+    <div>
+      <h3>วิธีใช้</h3>
+      <div class="steps">
+        <div class="step"><b>1</b><strong>เปิดเว็บนี้ทั้งสองเครื่อง</strong><p>ระบบตั้งชื่อเครื่องให้อัตโนมัติ กด “แก้ชื่อ” ได้</p></div>
+        <div class="step"><b>2</b><strong>ผู้รับกดแท็บ “รับไฟล์”</strong><p>เปิดหน้าค้างไว้ เครื่องอื่นจะเห็นชื่อเรา</p></div>
+        <div class="step"><b>3</b><strong>ผู้ส่งกด “เชื่อมต่อ”</strong><p>เลือกชื่อเครื่องผู้รับจากรายการ</p></div>
+        <div class="step"><b>4</b><strong>ผู้รับกด “ยอมรับ”</strong><p>ไฟสถานะขึ้นสีเขียวทั้งสองฝั่ง</p></div>
+        <div class="step"><b>5</b><strong>ผู้ส่งเลือกไฟล์หรือโฟลเดอร์ แล้วกด “ส่งไฟล์”</strong><p>ลากมาวาง หรือกดปุ่มเลือกก็ได้ ผู้รับกด “รับไฟล์” เพื่อเริ่มโอน</p></div>
+        <div class="step"><b>6</b><strong>ผู้รับกด “บันทึก”</strong><p>ไฟล์จะไปอยู่ในโฟลเดอร์ดาวน์โหลด โฟลเดอร์จะได้เป็นไฟล์ .zip ที่เก็บโครงสร้างเดิมไว้</p></div>
+      </div>
+    </div>
+    <div>
+      <h3>ไฟสถานะ</h3>
+      <div class="legend">
+        <div><span class="dot"></span><b>เทา</b> ยังไม่ได้เชื่อมต่อ</div>
+        <div><span class="dot amber"></span><b>เหลือง</b> กำลังเชื่อมต่อ / รออีกฝั่งกดยอมรับ</div>
+        <div><span class="dot green"></span><b>เขียว</b> เชื่อมต่อแล้ว พร้อมส่งไฟล์</div>
+        <div><span class="dot red"></span><b>แดง</b> การเชื่อมต่อหลุด หรืออีกฝั่งปิดหน้าเว็บ</div>
+      </div>
+    </div>
+    <div>
+      <h3>ทำงานยังไง</h3>
+      <div class="arch">
+        <div><b>1. เซิร์ฟเวอร์จับคู่</b><br><span class="muted">ช่วยให้เครื่องที่ใช้เน็ตบ้าน/ออฟฟิศเดียวกันเห็นกัน และส่งข้อความแนะนำตัว ไม่เห็นและไม่เก็บไฟล์</span></div>
+        <div><b>2. WebRTC</b><br><span class="muted">เทคโนโลยีในเบราว์เซอร์ที่ต่อสายตรงระหว่างสองเครื่อง เข้ารหัสอัตโนมัติ</span></div>
+        <div><b>3. ส่งตรงในวงแลน</b><br><span class="muted">ไฟล์ถูกแบ่งเป็นชิ้นเล็ก ๆ วิ่งตรงจากเครื่องถึงเครื่อง ไม่ผ่านอินเทอร์เน็ตภายนอก</span></div>
+      </div>
+    </div>
+    <div class="note">
+      <b>ข้อควรรู้</b><br>
+      • ต้องมีอินเทอร์เน็ตตอนเริ่มจับคู่<br>
+      • ทั้งสองฝั่งต้องเปิดหน้าเว็บค้างไว้จนส่งเสร็จ (มือถือห้ามล็อกจอ/สลับแอปนาน)<br>
+      • ไฟล์ที่รับจะพักในหน่วยความจำก่อน กด “บันทึก” ก่อนปิดหน้า ไฟล์ใหญ่มาก ๆ (หลาย GB) บนมือถืออาจไม่พอ<br>
+      • รายชื่อในหน้าส่งไฟล์ จะแสดงเฉพาะเครื่องที่เปิดแท็บ “รับไฟล์” และต่อ Wi-Fi เดียวกัน<br>
+      • ถ้าไม่เห็นกัน กด “จับคู่ด้วยรหัส” แล้วใส่รหัส 6 หลักที่แสดงบนหน้ารับไฟล์ของอีกเครื่อง<br>
+      • iPhone/iPad เลือกโฟลเดอร์ไม่ได้ (ข้อจำกัดของ iOS) ส่งได้เฉพาะไฟล์ ส่วนการรับโฟลเดอร์ทำได้ปกติ<br>
+      • โฟลเดอร์ที่บันทึกเป็น .zip รวมกันต้องไม่เกิน 4 GB
+    </div>
+  </div>
+</dialog>
+
+<div id="toast" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+// ที่อยู่เซิร์ฟเวอร์จับคู่ ปล่อยว่างถ้าหน้าเว็บกับเซิร์ฟเวอร์อยู่ที่เดียวกัน (เช่น Render)
+// ถ้าฝากหน้าเว็บไว้ที่ Netlify ให้ใส่ที่อยู่เซิร์ฟเวอร์ เช่น 'wss://fiw-drop-xxxx.onrender.com/ws'
+const SIGNAL_URL = '';
+const RTC_CFG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
+const CHUNK = 64 * 1024;
+const HIGH_WATER = 8 * 1024 * 1024;
+
+const $ = (s) => document.getElementById(s);
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} }
+};
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'style') e.style.cssText = v;
+    else if (k.startsWith('data-')) e.setAttribute(k, v);
+    else if (k === 'text') e.textContent = v;
+    else e.setAttribute(k, v);
+  }
+  for (const c of kids.flat()) if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(c));
+  return e;
+}
+function fmt(n) {
+  if (n < 1024) return n + ' B';
+  const u = ['KB', 'MB', 'GB', 'TB']; let i = -1;
+  do { n /= 1024; i++; } while (n >= 1024 && i < u.length - 1);
+  return (n >= 100 ? n.toFixed(0) : n.toFixed(1)) + ' ' + u[i];
+}
+let toastT;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3500);
+}
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+// ---------- เครื่องของฉัน ----------
+function detect() {
+  const ua = navigator.userAgent;
+  const os = /iPhone/.test(ua) ? 'iPhone' : (/iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) ? 'iPad'
+    : /Android/.test(ua) ? 'Android' : /Windows/.test(ua) ? 'Windows' : /Mac/.test(ua) ? 'macOS' : /Linux|CrOS/.test(ua) ? 'Linux' : 'Device';
+  const br = /Edg\//.test(ua) ? 'Edge' : /OPR\//.test(ua) ? 'Opera' : /Firefox\//.test(ua) ? 'Firefox' : /SamsungBrowser/.test(ua) ? 'Samsung' : /Chrome\/|CriOS/.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : 'Browser';
+  return { os, br, mobile: ['iPhone', 'Android', 'iPad'].includes(os) };
+}
+const dev = detect();
+const me = {
+  id: null, code: null,
+  name: store.get('ld-name') || ((dev.mobile ? dev.os : 'PC') + '-' + String(Math.floor(Math.random() * 900) + 100)),
+  device: dev.os + ' · ' + dev.br
+};
+store.set('ld-name', me.name);
+
+const ICON_PC = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B6470" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>';
+const ICON_PHONE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B6470" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>';
+const iconFor = (d) => /iPhone|Android|iPad/.test(d || '') ? ICON_PHONE : ICON_PC;
+function iconEl(d) { const i = el('div', { class: 'icon' }); i.innerHTML = iconFor(d); return i; }
+
+// ---------- สถานะรวม ----------
+const S = {
+  role: 'send',
+  wsState: 'connecting',
+  peers: [],
+  out: null,            // การเชื่อมต่อขาออก (ฝั่งผู้ส่ง)
+  conns: new Map(),     // การเชื่อมต่อขาเข้า (ฝั่งผู้รับ) peerId -> Conn
+  queue: [],            // ไฟล์รอส่ง {id, file, sent, status}
+  requests: [],         // คำขอที่รอผู้รับตอบ
+  received: [],         // ไฟล์ที่ได้รับ
+  sending: false,
+  speedOut: 0, speedIn: 0, bytesOut: 0, bytesIn: 0
+};
+
+// ---------- WebSocket ไปเซิร์ฟเวอร์จับคู่ ----------
+let ws, retry = 0;
+function wsSend(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
+function connectWs() {
+  S.wsState = 'connecting'; renderStatus();
+  ws = new WebSocket(SIGNAL_URL || ((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'));
+  ws.onopen = () => {
+    retry = 0; S.wsState = 'online'; renderStatus();
+    wsSend({ type: 'hello', name: me.name, device: me.device, role: S.role });
+  };
+  ws.onclose = () => {
+    S.wsState = 'offline'; S.peers = []; renderStatus(); renderPeers();
+    setTimeout(connectWs, Math.min(10000, 1000 * 2 ** retry++));
+  };
+  ws.onmessage = (e) => {
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.type === 'welcome') { me.id = m.id; me.code = m.code; renderMe(); }
+    else if (m.type === 'peers') { S.peers = m.peers; checkPeersGone(); renderPeers(); }
+    else if (m.type === 'pair-result') {
+      if (m.ok) { toast('จับคู่กับ ' + m.name + ' แล้ว'); $('pairForm').hidden = true; $('pairInput').value = ''; }
+      else toast('ไม่พบรหัสนี้ ลองตรวจอีกครั้ง');
+    }
+    else if (m.type === 'signal') onSignal(m.from, m.name, m.data);
+    else if (m.type === 'signal-error') { if (S.out && S.out.peer.id === m.to) S.out.fail('อีกเครื่องไม่ออนไลน์แล้ว'); }
+  };
+}
+const signal = (to, data) => wsSend({ type: 'signal', to, data });
+
+// ---------- การเชื่อมต่อ WebRTC ----------
+class Conn {
+  constructor(peer, isSender) {
+    this.peer = peer; this.isSender = isSender;
+    this.state = 'requesting'; // requesting | connecting | connected | lost | rejected
+    this.pc = null; this.dc = null; this.ice = [];
+    this.incoming = new Map(); this.current = null; this.batches = new Map();
+  }
+  setup() {
+    const pc = this.pc = new RTCPeerConnection(RTC_CFG);
+    pc.onicecandidate = (e) => { if (e.candidate) signal(this.peer.id, { kind: 'ice', c: e.candidate }); };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === 'failed') this.fail('เชื่อมต่อไม่สำเร็จ ลองใหม่อีกครั้ง');
+      if (pc.connectionState === 'disconnected') setTimeout(() => { if (pc.connectionState === 'disconnected') this.fail('การเชื่อมต่อหลุด'); }, 4000);
+    };
+    pc.ondatachannel = (e) => this.attach(e.channel);
+  }
+  attach(dc) {
+    this.dc = dc;
+    dc.binaryType = 'arraybuffer';
+    dc.bufferedAmountLowThreshold = 1024 * 1024;
+    dc.onopen = () => { this.state = 'connected'; renderAll(); toast('เชื่อมต่อกับ ' + this.peer.name + ' แล้ว'); };
+    dc.onclose = () => this.fail('การเชื่อมต่อกับ ' + this.peer.name + ' ปิดแล้ว');
+    dc.onmessage = (e) => onData(this, e.data);
+  }
+  async offer() {
+    this.state = 'connecting'; renderAll();
+    this.setup();
+    this.attach(this.pc.createDataChannel('files', { ordered: true }));
+    await this.pc.setLocalDescription(await this.pc.createOffer());
+    signal(this.peer.id, { kind: 'offer', sdp: this.pc.localDescription });
+  }
+  async onOffer(sdp) {
+    this.state = 'connecting'; this.setup();
+    await this.pc.setRemoteDescription(sdp);
+    await this.flushIce();
+    await this.pc.setLocalDescription(await this.pc.createAnswer());
+    signal(this.peer.id, { kind: 'answer', sdp: this.pc.localDescription });
+    renderAll();
+  }
+  async onAnswer(sdp) { await this.pc.setRemoteDescription(sdp); await this.flushIce(); }
+  async onIce(c) {
+    if (this.pc && this.pc.remoteDescription) { try { await this.pc.addIceCandidate(c); } catch {} }
+    else this.ice.push(c);
+  }
+  async flushIce() { for (const c of this.ice.splice(0)) { try { await this.pc.addIceCandidate(c); } catch {} } }
+  send(obj) { if (this.dc && this.dc.readyState === 'open') this.dc.send(JSON.stringify(obj)); }
+  close(notify) {
+    if (notify) signal(this.peer.id, { kind: 'bye' });
+    this.state = 'closed';
+    try { this.dc && this.dc.close(); } catch {}
+    try { this.pc && this.pc.close(); } catch {}
+  }
+  fail(msg) {
+    if (this.state === 'closed' || this.state === 'lost' || this.state === 'rejected') return;
+    this.state = 'lost';
+    try { this.pc && this.pc.close(); } catch {}
+    for (const r of this.incoming.values()) if (r.status !== 'done') r.status = 'error';
+    if (this.isSender) for (const q of S.queue) if (q.status === 'sending' || q.status === 'waiting') q.status = 'error';
+    S.requests = S.requests.filter((r) => r.peer.id !== this.peer.id);
+    if (msg) toast(msg);
+    renderAll();
+  }
+}
+
+function checkPeersGone() {
+  const ids = new Set(S.peers.map((p) => p.id));
+  if (S.out && !ids.has(S.out.peer.id) && S.out.state === 'requesting') S.out.fail(S.out.peer.name + ' ออฟไลน์แล้ว');
+  S.requests = S.requests.filter((r) => ids.has(r.peer.id) || r.kind === 'files');
+}
+
+// ---------- ข้อความจับคู่ ----------
+async function onSignal(from, name, d) {
+  const peer = S.peers.find((p) => p.id === from) || { id: from, name, device: '' };
+  const outMatch = S.out && S.out.peer.id === from ? S.out : null;
+  const inConn = S.conns.get(from);
+  try {
+    switch (d.kind) {
+      case 'request':
+        if (inConn) { inConn.close(false); S.conns.delete(from); }
+        S.requests = S.requests.filter((r) => !(r.peer.id === from && r.kind === 'connect'));
+        S.requests.push({ id: uid(), kind: 'connect', peer });
+        if (S.role !== 'receive') toast(peer.name + ' ขอเชื่อมต่อ (แท็บรับไฟล์)');
+        renderRequests(); notify(peer.name + ' ขอเชื่อมต่อ');
+        break;
+      case 'cancel':
+        S.requests = S.requests.filter((r) => r.peer.id !== from); renderRequests(); break;
+      case 'accept': if (outMatch) await outMatch.offer(); break;
+      case 'reject':
+        if (outMatch) { outMatch.state = 'rejected'; toast(peer.name + ' ปฏิเสธการเชื่อมต่อ'); S.out = null; renderAll(); }
+        break;
+      case 'offer': if (inConn) await inConn.onOffer(d.sdp); break;
+      case 'answer': if (outMatch) await outMatch.onAnswer(d.sdp); break;
+      case 'ice': if (outMatch) await outMatch.onIce(d.c); else if (inConn) await inConn.onIce(d.c); break;
+      case 'bye':
+        if (outMatch) { outMatch.fail(peer.name + ' ตัดการเชื่อมต่อ'); }
+        if (inConn) { inConn.fail(peer.name + ' ตัดการเชื่อมต่อ'); }
+        S.requests = S.requests.filter((r) => r.peer.id !== from); renderRequests();
+        break;
+    }
+  } catch (err) { console.error(err); toast('เกิดข้อผิดพลาดในการเชื่อมต่อ'); }
+}
+
+function notify(msg) {
+  if (document.hidden && navigator.vibrate) { try { navigator.vibrate(200); } catch {} }
+  document.title = document.hidden ? '● ' + msg : 'fiw-drop – ส่งไฟล์ในวงแลนเดียวกัน';
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) document.title = 'fiw-drop – ส่งไฟล์ในวงแลนเดียวกัน'; });
+
+// ---------- ข้อมูลผ่าน DataChannel ----------
+function onData(conn, data) {
+  if (typeof data !== 'string') {
+    const r = conn.current; if (!r) return;
+    r.chunks.push(data); r.got += data.byteLength; S.bytesIn += data.byteLength;
+    scheduleProgress();
+    return;
+  }
+  let m; try { m = JSON.parse(data); } catch { return; }
+  switch (m.t) {
+    // ฝั่งผู้รับ
+    case 'offer-files':
+      S.requests.push({ id: uid(), kind: 'files', peer: conn.peer, conn, batch: m.batch, files: m.files, total: m.files.reduce((a, f) => a + f.size, 0) });
+      if (S.role !== 'receive') toast(conn.peer.name + ' ส่งไฟล์มา (แท็บรับไฟล์)');
+      notify(conn.peer.name + ' ต้องการส่งไฟล์');
+      renderRequests();
+      break;
+    case 'cancel-files':
+      S.requests = S.requests.filter((r) => !(r.kind === 'files' && r.batch === m.batch && r.peer.id === conn.peer.id)); renderRequests();
+      break;
+    case 'start': { const r = conn.incoming.get(m.id); if (r) { r.status = 'receiving'; conn.current = r; } renderRecv(); break; }
+    case 'end': {
+      const r = conn.incoming.get(m.id); if (!r) break;
+      r.blob = new Blob(r.chunks, { type: r.type || 'application/octet-stream' }); r.chunks = null;
+      r.url = URL.createObjectURL(r.blob); r.status = 'done'; conn.current = null;
+      renderRecv();
+      break;
+    }
+    // ฝั่งผู้ส่ง
+    case 'accept-files': runBatch(conn, m.batch); break;
+    case 'reject-files': {
+      const b = conn.batches.get(m.batch);
+      if (b) for (const q of b) q.status = 'rejected';
+      toast(conn.peer.name + ' ไม่รับไฟล์'); S.sending = false; renderQueue();
+      break;
+    }
+  }
+}
+
+function waitDrain(dc) {
+  if (dc.bufferedAmount < HIGH_WATER) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const done = () => { dc.removeEventListener('bufferedamountlow', done); dc.removeEventListener('close', fail); res(); };
+    const fail = () => { dc.removeEventListener('bufferedamountlow', done); rej(new Error('closed')); };
+    dc.addEventListener('bufferedamountlow', done);
+    dc.addEventListener('close', fail);
+  });
+}
+
+async function runBatch(conn, batch) {
+  const items = conn.batches.get(batch); if (!items) return;
+  const dc = conn.dc;
+  const max = Math.min(CHUNK, (conn.pc.sctp && conn.pc.sctp.maxMessageSize) || CHUNK);
+  try {
+    for (const q of items) {
+      if (q.status === 'cancelled') continue;
+      q.status = 'sending'; renderQueue();
+      conn.send({ t: 'start', id: q.id });
+      let off = 0;
+      while (off < q.file.size) {
+        if (dc.readyState !== 'open') throw new Error('closed');
+        await waitDrain(dc);
+        const buf = await q.file.slice(off, off + max).arrayBuffer();
+        dc.send(buf);
+        off += buf.byteLength; q.sent = off; S.bytesOut += buf.byteLength;
+        scheduleProgress();
+      }
+      conn.send({ t: 'end', id: q.id });
+      q.status = 'done'; renderQueue();
+    }
+    toast('ส่งไฟล์ครบแล้ว');
+  } catch (e) {
+    for (const q of items) if (q.status !== 'done') q.status = 'error';
+    toast('การส่งไฟล์หยุดกลางทาง');
+  }
+  S.sending = false; renderQueue();
+}
+
+function sendFiles() {
+  const c = S.out;
+  if (!c || c.state !== 'connected') return toast('ยังไม่ได้เชื่อมต่อกับเครื่องผู้รับ');
+  const items = S.queue.filter((q) => q.status === 'ready' || q.status === 'error' || q.status === 'rejected');
+  if (!items.length) return toast('เลือกไฟล์ก่อน');
+  const batch = uid();
+  for (const q of items) { q.status = 'waiting'; q.sent = 0; }
+  c.batches.set(batch, items);
+  c.send({ t: 'offer-files', batch, files: items.map((q) => ({ id: q.id, name: q.file.name, path: q.path, group: q.group, groupName: q.groupName, size: q.file.size, type: q.file.type })) });
+  S.sending = true;
+  renderQueue();
+}
+
+// ---------- การกระทำของผู้ใช้ ----------
+function connectTo(peerId) {
+  const peer = S.peers.find((p) => p.id === peerId); if (!peer) return;
+  if (S.out) { S.out.close(true); }
+  S.out = new Conn(peer, true);
+  signal(peer.id, { kind: 'request' });
+  renderAll();
+}
+function disconnect() {
+  if (!S.out) return;
+  if (S.out.state === 'requesting') signal(S.out.peer.id, { kind: 'cancel' });
+  S.out.close(true); S.out = null;
+  for (const q of S.queue) if (q.status === 'sending' || q.status === 'waiting') q.status = 'error';
+  S.sending = false;
+  renderAll();
+}
+function answerRequest(reqId, ok) {
+  const r = S.requests.find((x) => x.id === reqId); if (!r) return;
+  S.requests = S.requests.filter((x) => x !== r);
+  if (r.kind === 'connect') {
+    if (ok) { S.conns.set(r.peer.id, new Conn(r.peer, false)); signal(r.peer.id, { kind: 'accept' }); }
+    else signal(r.peer.id, { kind: 'reject' });
+  } else if (r.kind === 'files') {
+    if (ok) {
+      for (const f of r.files) {
+        const item = { id: f.id, name: String(f.name || 'file'), path: String(f.path || f.name || 'file'), group: f.group ? r.batch + ':' + f.group : null, groupName: f.groupName ? String(f.groupName) : null, size: f.size, type: f.type, from: r.peer.name, got: 0, chunks: [], status: 'waiting' };
+        r.conn.incoming.set(f.id, item);
+        S.received.unshift(item);
+      }
+      r.conn.send({ t: 'accept-files', batch: r.batch });
+    } else r.conn.send({ t: 'reject-files', batch: r.batch });
+  }
+  renderAll();
+}
+function addFiles(list) { addEntries([...list].map((f) => ({ file: f, path: f.webkitRelativePath || f.name }))); }
+function addEntries(arr) {
+  const groups = {};
+  for (const { file, path } of arr) {
+    let group = null, groupName = null;
+    if (path.includes('/')) { groupName = path.split('/')[0]; group = groups[groupName] || (groups[groupName] = uid()); }
+    S.queue.push({ id: uid(), file, path, group, groupName, sent: 0, status: 'ready' });
+  }
+  if (!arr.length) toast('ไม่พบไฟล์');
+  renderQueue();
+}
+// อ่านไฟล์ทั้งหมดในโฟลเดอร์ที่ลากมาวาง (ต้องดึง entry ทันทีในจังหวะ drop)
+function readDrop(dt) {
+  const entries = [...(dt.items || [])].map((i) => i.webkitGetAsEntry && i.webkitGetAsEntry()).filter(Boolean);
+  const plain = [...dt.files];
+  return (async () => {
+    if (!entries.length) return plain.map((f) => ({ file: f, path: f.name }));
+    const out = [];
+    async function walk(entry, prefix) {
+      if (entry.isFile) {
+        const f = await new Promise((res, rej) => entry.file(res, rej));
+        out.push({ file: f, path: prefix + f.name });
+      } else if (entry.isDirectory) {
+        const rd = entry.createReader(); let batch;
+        do {
+          batch = await new Promise((res, rej) => rd.readEntries(res, rej));
+          for (const e of batch) await walk(e, prefix + entry.name + '/');
+        } while (batch.length);
+      }
+    }
+    for (const e of entries) { try { await walk(e, ''); } catch {} }
+    return out;
+  })();
+}
+// รวมไฟล์ในโฟลเดอร์เดียวกันให้แสดงเป็นแถวเดียว
+function units(items, sizeOf, doneOf) {
+  const map = new Map();
+  for (const it of items) {
+    const key = it.group || it.id;
+    if (!map.has(key)) map.set(key, { key, folder: !!it.group, name: it.group ? it.groupName : (it.file ? it.file.name : it.name), items: [] });
+    map.get(key).items.push(it);
+  }
+  for (const u of map.values()) {
+    u.size = u.items.reduce((a, it) => a + sizeOf(it), 0);
+    u.done = u.items.reduce((a, it) => a + doneOf(it), 0);
+    const st = u.items.map((it) => it.status);
+    u.status = st.includes('sending') || st.includes('receiving') ? 'active' : st.every((x) => x === 'done') ? 'done'
+      : st.includes('waiting') ? 'waiting' : st.includes('error') ? 'error' : st.includes('rejected') ? 'rejected' : 'ready';
+    u.pct = u.status === 'done' ? 100 : Math.floor(u.done / Math.max(u.size, 1) * 100);
+  }
+  return [...map.values()];
+}
+const qUnits = () => units(S.queue, (q) => q.file.size, (q) => q.status === 'done' ? q.file.size : q.sent);
+const rUnits = () => units(S.received, (r) => r.size, (r) => r.status === 'done' ? r.size : r.got);
+function summarize(files) {
+  const folders = [...new Set(files.filter((f) => f.groupName).map((f) => f.groupName))].map((n) => 'โฟลเดอร์ ' + n);
+  const loose = files.filter((f) => !f.groupName).map((f) => f.name);
+  const all = folders.concat(loose);
+  return all.slice(0, 4).join(', ') + (all.length > 4 ? ' …' : '');
+}
+const ICON_FOLDER = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5B6470" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6a2 2 0 012-2h4l2 2h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>';
+function nameCell(u, extra) {
+  const ic = el('span', { style: 'display:inline-flex;vertical-align:-4px;margin-right:6px' }); ic.innerHTML = u.folder ? ICON_FOLDER : '';
+  return el('span', { class: 'fn' }, u.folder ? ic : null, u.name,
+    el('span', { class: 'muted' }, ' · ' + (u.folder ? u.items.length + ' ไฟล์ · ' : '') + fmt(u.size) + (extra || '')));
+}
+
+// ---------- สร้างไฟล์ .zip (แบบไม่บีบอัด) สำหรับบันทึกโฟลเดอร์ ----------
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+async function makeZip(files) {
+  const enc = new TextEncoder(); const parts = [], central = []; let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.path.replace(/^\/+/, '').replace(/\.\.\//g, ''));
+    const data = new Uint8Array(await f.blob.arrayBuffer()); const crc = crc32(data), size = data.length;
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(12, 0x21, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, size, true); lh.setUint32(22, size, true); lh.setUint16(26, name.length, true);
+    parts.push(lh.buffer, name, f.blob);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(14, 0x21, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, size, true); ch.setUint32(24, size, true); ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
+    central.push(ch.buffer, name);
+    offset += 30 + name.length + size;
+  }
+  const cd = central.reduce((a, p) => a + p.byteLength, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true); end.setUint32(12, cd, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end.buffer], { type: 'application/zip' });
+}
+function download(url, name) { const a = el('a', { href: url, download: name }); document.body.append(a); a.click(); a.remove(); }
+async function saveUnit(key) {
+  const u = rUnits().find((x) => x.key === key); if (!u || u.status !== 'done') return;
+  if (!u.folder) return saveItem(u.items[0]);
+  if (u.size > 4 * 1024 ** 3 - 1) { toast('โฟลเดอร์ใหญ่เกิน 4 GB บันทึกทีละไฟล์แทน'); for (const it of u.items) { saveItem(it); await new Promise((r) => setTimeout(r, 400)); } return; }
+  toast('กำลังรวมเป็น .zip…');
+  const zip = await makeZip(u.items.map((it) => ({ path: it.path, blob: it.blob })));
+  const url = URL.createObjectURL(zip);
+  download(url, u.name + '.zip');
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+function saveItem(r) { if (r && r.url) download(r.url, r.name); }
+function setRole(role) {
+  S.role = role;
+  $('tabSend').setAttribute('aria-selected', role === 'send');
+  $('tabRecv').setAttribute('aria-selected', role === 'receive');
+  $('viewSend').hidden = role !== 'send';
+  $('viewRecv').hidden = role !== 'receive';
+  store.set('ld-role', role);
+  wsSend({ type: 'update', role });
+}
+
+// ---------- แสดงผล ----------
+function renderStatus() {
+  const s = $('status'), t = $('statusText'), d = s.querySelector('.dot');
+  const map = { online: ['ok', 'green', 'ออนไลน์ · พร้อมใช้งาน'], connecting: ['warn', 'amber', 'กำลังเชื่อมต่อ…'], offline: ['bad', 'red', 'ออฟไลน์ · กำลังลองใหม่'] };
+  const [cls, dot, text] = map[S.wsState];
+  s.className = 'pill ' + cls; d.className = 'dot ' + dot; t.textContent = text;
+}
+function renderMe() {
+  $('myName').textContent = me.name; $('myName2').textContent = me.name;
+  $('meIcon').innerHTML = iconFor(me.device).replace('#5B6470', '#2463EB');
+  $('myCode').textContent = me.code ? me.code.slice(0, 3) + ' ' + me.code.slice(3) : '——————';
+}
+function renderPeers() {
+  const list = $('peerList'); list.replaceChildren();
+  const receivers = S.peers.filter((p) => p.role === 'receive' || (S.out && S.out.peer.id === p.id));
+  const others = S.peers.length - receivers.length;
+  $('peerCount').textContent = S.wsState !== 'online' ? 'ยังไม่ได้เชื่อมต่อเซิร์ฟเวอร์'
+    : 'พบ ' + receivers.length + ' เครื่อง';
+  if (!receivers.length) {
+    list.append(el('div', { class: 'empty' }, 'ยังไม่พบเครื่อง'));
+    return;
+  }
+  for (const p of receivers) {
+    const isOut = S.out && S.out.peer.id === p.id;
+    const st = isOut ? S.out.state : null;
+    let right;
+    if (st === 'connected') right = el('span', { class: 'status-on' }, el('span', { class: 'dot green pulse' }), 'เชื่อมต่ออยู่');
+    else if (st === 'requesting' || st === 'connecting') right = el('span', { class: 'status-on', style: 'color:#92400E' }, el('span', { class: 'dot amber' }), st === 'requesting' ? 'รอยอมรับ…' : 'กำลังเชื่อมต่อ…');
+    else right = el('button', { class: 'btn2', 'data-act': 'connect', 'data-id': p.id }, st === 'lost' ? 'เชื่อมต่ออีกครั้ง' : 'เชื่อมต่อ');
+    list.append(el('div', { class: 'peer' + (st === 'connected' ? ' on' : '') }, iconEl(p.device),
+      el('div', { style: 'flex:1;min-width:0' }, el('div', { class: 'pn' }, p.name), el('div', { class: 'pd' }, (p.device || '') + (p.paired ? ' · จับคู่ด้วยรหัส' : ''))),
+      right));
+  }
+}
+function renderConn() {
+  const c = $('connCard'), o = S.out; c.replaceChildren();
+  let cls = '', dot = 'dot', title = 'ยังไม่ได้เชื่อมต่อ', sub = '', btn = null;
+  if (o) {
+    if (o.state === 'connected') { cls = 'ok'; dot = 'dot green pulse'; title = 'เชื่อมต่อแล้ว'; sub = o.peer.name; }
+    else if (o.state === 'requesting') { cls = 'wait'; dot = 'dot amber'; title = 'รอการยอมรับ…'; sub = o.peer.name; }
+    else if (o.state === 'connecting') { cls = 'wait'; dot = 'dot amber'; title = 'กำลังเชื่อมต่อ…'; sub = o.peer.name; }
+    else if (o.state === 'lost') { cls = 'bad'; dot = 'dot red'; title = 'การเชื่อมต่อหลุด'; sub = o.peer.name; }
+    btn = el('button', { class: 'btn2', 'data-act': 'disconnect' }, o.state === 'requesting' ? 'ยกเลิก' : o.state === 'lost' ? 'ปิด' : 'ตัดการเชื่อมต่อ');
+  }
+  c.className = 'card conn ' + cls;
+  c.append(el('span', { class: dot, style: 'width:16px;height:16px' }),
+    el('div', { style: 'flex:1;min-width:0' }, el('p', { class: 't' }, title), sub ? el('div', { class: 'small' + (cls === 'ok' ? '' : ' muted'), style: 'margin-top:2px' }, sub) : null));
+  if (btn) c.append(btn);
+  $('dropCard').classList.toggle('dim', !(o && o.state === 'connected'));
+}
+function unitStatus(u, sending) {
+  return { ready: ['พร้อมส่ง', 'var(--muted)'], waiting: ['รอการยอมรับ…', '#92400E'], active: [u.pct + '%', 'var(--blue)'],
+    done: [sending ? '✓ ส่งแล้ว' : '✓ ครบ', 'var(--green)'], error: ['ไม่สำเร็จ', 'var(--red-text)'], rejected: ['ถูกปฏิเสธ', 'var(--red-text)'] }[u.status];
+}
+function renderQueue() {
+  const box = $('queue'); box.replaceChildren();
+  for (const u of qUnits()) {
+    const [t, color] = unitStatus(u, true);
+    const rm = u.status === 'active' || u.status === 'waiting' ? null : el('button', { class: 'link', 'data-act': 'remove', 'data-id': u.key, 'aria-label': 'เอา ' + u.name + ' ออก', style: 'color:var(--muted);font-size:18px;padding:0 4px' }, '×');
+    box.append(el('div', { class: 'file' },
+      el('div', { class: 'fr' }, nameCell(u), el('span', { class: 'row', style: 'gap:6px' }, el('span', { class: 'st', 'data-q': u.key, style: 'color:' + color }, t), rm)),
+      el('div', { class: 'bar' }, el('i', { 'data-qb': u.key, class: u.status === 'done' ? 'done' : '', style: 'width:' + u.pct + '%' }))));
+  }
+  const total = S.queue.reduce((a, q) => a + q.file.size, 0);
+  $('queueInfo').replaceChildren(el('span', {}, S.queue.length ? S.queue.length + ' ไฟล์ · ' + fmt(total) : ''), el('span', { id: 'speedOut' }, S.sending ? fmt(S.speedOut) + '/s' : ''));
+  $('sendBtn').disabled = S.sending || !S.queue.some((q) => ['ready', 'error', 'rejected'].includes(q.status));
+  $('clearBtn').disabled = S.sending;
+}
+function renderRequests() {
+  const box = $('requests'); box.replaceChildren();
+  for (const r of S.requests) {
+    const msg = r.kind === 'connect' ? 'ขอเชื่อมต่อ' : r.files.length + ' ไฟล์ · ' + fmt(r.total);
+    const list = r.kind === 'files' ? el('div', { class: 'small muted', style: 'word-break:break-all' }, summarize(r.files)) : null;
+    box.append(el('div', { class: 'card req', style: 'display:flex;flex-direction:column;gap:12px' },
+      el('div', { class: 'small', style: 'font-weight:600;color:var(--blue)' }, r.kind === 'connect' ? 'คำขอเชื่อมต่อ' : 'มีคนขอส่งไฟล์'),
+      el('div', { class: 'row', style: 'gap:14px' }, iconEl(r.peer.device), el('div', { style: 'flex:1;min-width:0' }, el('div', { style: 'font-size:17px;font-weight:600' }, r.peer.name), el('div', { class: 'muted', style: 'font-size:15px' }, msg))),
+      list,
+      el('div', { class: 'row', style: 'justify-content:flex-end;gap:10px' },
+        el('button', { class: 'btn2 tall', 'data-act': 'reject', 'data-id': r.id }, 'ปฏิเสธ'),
+        el('button', { class: 'btn green', 'data-act': 'accept', 'data-id': r.id }, r.kind === 'connect' ? 'ยอมรับ' : 'รับไฟล์'))));
+  }
+  const connected = [...S.conns.values()].filter((c) => c.state === 'connected');
+  if (connected.length) {
+    box.append(el('div', { class: 'card conn ok' }, el('span', { class: 'dot green pulse', style: 'width:16px;height:16px' }),
+      el('div', { style: 'flex:1;min-width:0' }, el('p', { class: 't' }, 'เชื่อมต่อแล้ว'), el('div', { class: 'small' }, connected.map((c) => c.peer.name).join(', ')))));
+  }
+}
+function renderRecv() {
+  const box = $('recvList'); box.replaceChildren();
+  const us = rUnits();
+  if (!us.length) box.append(el('div', { class: 'empty' }, 'ยังไม่มีไฟล์'));
+  for (const u of us) {
+    let right;
+    if (u.status === 'done') right = el('button', { class: 'btn2', 'data-act': 'save', 'data-id': u.key }, u.folder ? 'บันทึก (.zip)' : 'บันทึก');
+    else if (u.status === 'error') right = el('span', { class: 'st', style: 'color:var(--red-text)' }, 'ไม่สำเร็จ');
+    else if (u.status === 'waiting' || u.status === 'ready') right = el('span', { class: 'st muted' }, 'รอคิว');
+    else right = el('span', { class: 'st', 'data-r': u.key, style: 'color:var(--blue)' }, u.pct + '%');
+    box.append(el('div', { class: 'file' },
+      el('div', { class: 'fr' }, nameCell(u, ' · จาก ' + u.items[0].from), right),
+      el('div', { class: 'bar' }, el('i', { 'data-rb': u.key, class: u.status === 'done' ? 'done' : '', style: 'width:' + u.pct + '%' }))));
+  }
+  $('saveAllBtn').disabled = !us.some((u) => u.status === 'done');
+}
+function renderAll() { renderPeers(); renderConn(); renderQueue(); renderRequests(); renderRecv(); }
+
+// อัปเดตเฉพาะแถบความคืบหน้า (ไม่วาดใหม่ทั้งหน้า)
+let progQueued = false;
+function scheduleProgress() {
+  if (progQueued) return; progQueued = true;
+  requestAnimationFrame(() => {
+    progQueued = false;
+    for (const u of qUnits()) {
+      const b = document.querySelector('[data-qb="' + u.key + '"]'); if (b) b.style.width = u.pct + '%';
+      const t = document.querySelector('[data-q="' + u.key + '"]'); if (t && u.status === 'active') t.textContent = u.pct + '%';
+    }
+    for (const u of rUnits()) {
+      const b = document.querySelector('[data-rb="' + u.key + '"]'); if (b) b.style.width = u.pct + '%';
+      const t = document.querySelector('[data-r="' + u.key + '"]'); if (t) t.textContent = u.pct + '%' + (S.speedIn ? ' · ' + fmt(S.speedIn) + '/s' : '');
+    }
+  });
+}
+// คำนวณความเร็ว
+let lastOut = 0, lastIn = 0;
+setInterval(() => {
+  S.speedOut = (S.bytesOut - lastOut) * 2; S.speedIn = (S.bytesIn - lastIn) * 2;
+  lastOut = S.bytesOut; lastIn = S.bytesIn;
+  const sp = $('speedOut'); if (sp) sp.textContent = S.sending ? fmt(S.speedOut) + '/s' : '';
+}, 500);
+
+// ---------- ผูกปุ่ม ----------
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const id = b.getAttribute('data-id');
+  switch (b.getAttribute('data-act')) {
+    case 'connect': connectTo(id); break;
+    case 'disconnect': disconnect(); break;
+    case 'accept': answerRequest(id, true); break;
+    case 'reject': answerRequest(id, false); break;
+    case 'remove': S.queue = S.queue.filter((q) => (q.group || q.id) !== id); renderQueue(); break;
+    case 'save': saveUnit(id); break;
+  }
+});
+$('tabSend').onclick = () => setRole('send');
+$('tabRecv').onclick = () => setRole('receive');
+$('rescanBtn').onclick = () => { wsSend({ type: 'update', role: S.role }); toast('กำลังค้นหาใหม่…'); };
+$('renameBtn').onclick = () => {
+  const n = prompt('ตั้งชื่อเครื่องที่ให้คนอื่นเห็น', me.name);
+  if (n && n.trim()) { me.name = n.trim().slice(0, 30); store.set('ld-name', me.name); renderMe(); wsSend({ type: 'update', name: me.name }); }
+};
+$('pairToggle').onclick = () => { const f = $('pairForm'); f.hidden = !f.hidden; if (!f.hidden) $('pairInput').focus(); };
+$('pairForm').onsubmit = (e) => {
+  e.preventDefault();
+  const code = $('pairInput').value.replace(/\D/g, '');
+  if (code.length !== 6) return toast('ใส่รหัส 6 หลัก');
+  wsSend({ type: 'pair', code });
+};
+$('fileInput').onchange = (e) => { addFiles(e.target.files); e.target.value = ''; };
+$('folderInput').onchange = (e) => { addFiles(e.target.files); e.target.value = ''; };
+if (dev.os === 'iPhone' || dev.os === 'iPad' || !('webkitdirectory' in document.createElement('input'))) $('folderBtn').hidden = true;
+$('sendBtn').onclick = sendFiles;
+$('clearBtn').onclick = () => { S.queue = S.queue.filter((q) => q.status === 'sending' || q.status === 'waiting'); renderQueue(); };
+$('saveAllBtn').onclick = async () => {
+  for (const u of rUnits()) if (u.status === 'done') { await saveUnit(u.key); await new Promise((res) => setTimeout(res, 500)); }
+};
+const dz = $('dropZone');
+dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', (e) => { e.preventDefault(); dz.classList.remove('over'); readDrop(e.dataTransfer).then(addEntries); });
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('drop', (e) => e.preventDefault());
+
+const man = $('manual');
+$('manualBtn').onclick = () => { if (man.showModal) man.showModal(); else man.setAttribute('open', ''); };
+$('manClose').onclick = () => man.close ? man.close() : man.removeAttribute('open');
+man.addEventListener('click', (e) => { if (e.target === man) man.close(); });
+
+window.addEventListener('beforeunload', (e) => {
+  const busy = S.sending || S.received.some((r) => r.status === 'receiving') || S.received.some((r) => r.status === 'done');
+  if (busy) { e.preventDefault(); e.returnValue = ''; }
+});
+
+// ---------- เริ่ม ----------
+if (!window.RTCPeerConnection) toast('เบราว์เซอร์นี้ไม่รองรับ WebRTC กรุณาใช้ Chrome, Edge, Safari หรือ Firefox รุ่นใหม่');
+renderMe(); renderStatus(); renderAll();
+setRole(store.get('ld-role') === 'receive' ? 'receive' : 'send');
+connectWs();
+})();
+</script>
+</body>
+</html>
