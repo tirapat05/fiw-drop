@@ -1,0 +1,10 @@
+{
+  "name": "fiw-drop",
+  "version": "1.0.0",
+  "description": "ส่งไฟล์ระหว่างเครื่องในวงแลนเดียวกันผ่านเบราว์เซอร์ (WebRTC)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" },
+  "license": "MIT"
+}
